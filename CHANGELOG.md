@@ -2,7 +2,7 @@
 
 ![](images/logo_FLUXRUN1_256px.png)
 
-## v2.3.1 | 16 Dec 2026
+## v2.3.1 | unreleased
 
 - Raw data file names can now contain seconds: use the placeholder `SS` in `FILENAME_ID`, e.g.
   `CH-LAE_ec-isoflux_yyyymmdd-HHMMSS.txt`. The seconds are part of the file date used for the start/end date
