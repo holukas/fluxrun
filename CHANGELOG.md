@@ -2,6 +2,19 @@
 
 ![](images/logo_FLUXRUN1_256px.png)
 
+## v2.3.1 | 16 Dec 2026
+
+- Raw data file names can now contain seconds: use the placeholder `SS` in `FILENAME_ID`, e.g.
+  `CH-LAE_ec-isoflux_yyyymmdd-HHMMSS.txt`. The seconds are part of the file date used for the start/end date
+  filter. EddyPro has no seconds placeholder, so `SS` is written as `??` to EddyPro's `file_prototype`.
+- New header format `6-row header (LI-COR text, tab)` for LI-COR text output (e.g. LI-7200 "File Type 2"): five
+  `key: value` lines followed by the `DATAH` column header line, tab-separated. The numeric data check is skipped
+  for this format and the raw data files are used as logged, EddyPro handles faulty records.
+- Aggregate plots of raw data now also work with one header row, skip text columns and replace characters that are
+  not allowed in file names
+- The usage hint is no longer printed after a successful CLI run
+- Removed unused site ID parsing code
+
 ## v2.3.0 | 27 Jul 2026
 
 - Now using `uv` as dependency manager, replacing `poetry`; `poetry.lock` was removed and replaced by `uv.lock`

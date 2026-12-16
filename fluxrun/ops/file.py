@@ -13,6 +13,18 @@ import numpy as np
 import pandas as pd
 import yaml
 
+HEADER_FORMAT_BICO = '3-row header (bico files)'
+HEADER_FORMAT_RECORD = '4-row header (rECord files)'
+HEADER_FORMAT_LICOR = '6-row header (LI-COR text, tab)'
+
+# Arguments for pd.read_csv per header format
+HEADER_FORMATS = {
+    HEADER_FORMAT_BICO: dict(skiprows=None, header=[0, 1, 2], delimiter=','),
+    HEADER_FORMAT_RECORD: dict(skiprows=[0], header=[0, 1, 2], delimiter=','),
+    # 5 key/value lines, then the DATAH line with the column names (units are part of the names)
+    HEADER_FORMAT_LICOR: dict(skiprows=5, header=0, delimiter='\t'),
+}
+
 
 def check_if_file_in_folder(search_str: str, folder: str):
     """Check if filename exists in a folder"""
@@ -34,19 +46,14 @@ def read_uncompr_ascii_file(settings, filepath, logger, section_id, verbose: boo
     tic = time.time()   
 
     # Check header format
-    if settings['RAWDATA']['HEADER_FORMAT'] == '3-row header (bico files)':
-        skiprows = None
-    elif settings['RAWDATA']['HEADER_FORMAT'] == '4-row header (rECord files)':
-        skiprows = [0]
-    else:
-        raise NotImplementedError(f"{settings['RAWDATA']['HEADER_FORMAT']} is not implemented.")
+    header_format = settings['RAWDATA']['HEADER_FORMAT']
+    if header_format not in HEADER_FORMATS:
+        raise NotImplementedError(f"{header_format} is not implemented.")
 
     read_csv_kwargs = dict(
-        skiprows=skiprows,
-        header=[0, 1, 2],
+        **HEADER_FORMATS[header_format],
         na_values=-9999,
         encoding='utf-8',
-        delimiter=',',
         parse_dates=False,
         index_col=None,
         dtype=None,
@@ -100,6 +107,13 @@ def add_level_to_header(df: pd.DataFrame, new_level_name: str = '', new_level_va
 
 def validate_numeric_data(settings: dict, found_files: dict, logger):
     """Ensure all data columns contain numeric data."""
+    if settings['RAWDATA']['HEADER_FORMAT'] == HEADER_FORMAT_LICOR:
+        # LI-COR files contain text columns (DATA, Date, Time) that EddyPro reads as not_numeric.
+        # The files are used as logged, EddyPro handles faulty records.
+        logger.info(f"[VALIDATING NUMERIC DATA] Skipped for header format {HEADER_FORMAT_LICOR}, "
+                    f"raw data files are used as logged.")
+        return
+
     for filename, filepath in found_files.items():
         logger.info(f"[VALIDATING NUMERIC DATA] {filename} ...")
         filepath = str(filepath)
@@ -140,9 +154,9 @@ def validate_numeric_data(settings: dict, found_files: dict, logger):
         # Re-establish original number of header rows
         # Files from rECord have 4 header rows, so any corrected files also need to have
         # the same number of header rows.
-        if settings['RAWDATA']['HEADER_FORMAT'] == '3-row header (bico files)':
+        if settings['RAWDATA']['HEADER_FORMAT'] == HEADER_FORMAT_BICO:
             pass
-        elif settings['RAWDATA']['HEADER_FORMAT'] == '4-row header (rECord files)':
+        elif settings['RAWDATA']['HEADER_FORMAT'] == HEADER_FORMAT_RECORD:
             df = add_level_to_header(df=df, new_level_value='TOA5')
         else:
             raise NotImplementedError(f"{settings['RAWDATA']['HEADER_FORMAT']} is not implemented.")
@@ -376,8 +390,9 @@ class PrepareEddyProFiles:
         prototype_str = self.settings_dict['RAWDATA']['FILENAME_ID']
         file_ext = Path(self.settings_dict['RAWDATA']['FILENAME_ID']).suffix
         prototype_str = prototype_str.replace('.gz', '') if file_ext == '.gz' else prototype_str
+        # EddyPro has no seconds placeholder, seconds are matched as wildcards
+        prototype_str = prototype_str.replace('SS', '??')
         file_prototype_new = f"file_prototype={prototype_str}\n".replace('\\', '/')
-        # file_prototype_new = f"file_prototype={prototype_str}\n".replace('\\', '/')
         self.update_setting(filepath=self.settings_dict['_path_used_eddypro_processing_file'],
                             old=file_prototype_old, new=file_prototype_new)
         self.logger.info(f"{section_id}"

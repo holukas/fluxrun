@@ -152,7 +152,8 @@ class BuildGui(object):
             gui_elements.add_label_combobox_to_grid(label='Header format', grid=grid, row=row,
                                                     items=[
                                                         '3-row header (bico files)',
-                                                        '4-row header (rECord files)'
+                                                        '4-row header (rECord files)',
+                                                        '6-row header (LI-COR text, tab)'
                                                     ])
         self.cmb_rawdata_header_format.setToolTip(tooltips.cmb_rawdata_header_format)
 

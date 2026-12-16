@@ -1,5 +1,6 @@
 import datetime as dt
 import os
+import re
 
 import matplotlib.dates as mdates
 import matplotlib.gridspec as gridspec
@@ -526,6 +527,16 @@ class PlotRawDataFilesAggregates:
         if rawdata_df.empty:
             # In case there are no data, create df with one row of NaNs
             rawdata_df = pd.DataFrame(index=[0], columns=rawdata_df.columns)
+        else:
+            # Text columns (e.g. date and time in LI-COR files) cannot be aggregated.
+            # Convert columns to numbers if most of their values are numbers (e.g. a numeric
+            # column with a few damaged records), otherwise drop them.
+            for col in rawdata_df.select_dtypes(exclude=np.number).columns:
+                converted = pd.to_numeric(rawdata_df[col], errors='coerce')
+                if converted.notna().sum() >= 0.5 * rawdata_df[col].notna().sum():
+                    rawdata_df[col] = converted
+                else:
+                    rawdata_df = rawdata_df.drop(columns=col)
 
         # Replace missing values -9999 with NaNs for correct stats calcs
         rawdata_df.replace(-9999, np.nan, inplace=True)
@@ -588,15 +599,18 @@ class PlotRawDataFilesAggregates:
         df.sort_index(axis=1, inplace=True)  # lexsort for better performance
         df.sort_index(axis=0, inplace=True)
 
-        # Get only var name, units and instrument from 3-row MultiIndex
-        variables = list(zip(df.columns.get_level_values(0),
-                         df.columns.get_level_values(1),
-                         df.columns.get_level_values(2)))
-        variables = set(variables)
+        # Variables without the aggregation level: (var name, units, instrument) for
+        # files with 3 header rows, the column name for files with one header row
+        variables = set(df.columns.droplevel(-1))
 
         for var in variables:
-            self.logger.debug(f"Plotting {var[0]}")
             var_df = df[var].copy()
+            if isinstance(var, tuple):
+                outname = f"{var[0]}_{var[1]}_{var[2]}"
+            else:
+                outname = var
+                var = (var, '', '')
+            self.logger.debug(f"Plotting {var[0]}")
 
             # Create figure with grid layout
             gs = gridspec.GridSpec(2, 1, hspace=PlotConfig.AGG_GRID_HSPACE, left=PlotConfig.AGG_GRID_LEFT,
@@ -611,7 +625,7 @@ class PlotRawDataFilesAggregates:
             self._format_aggregate_axes(ax1, ax2, var)
 
             # Save figure
-            outname = f"{var[0]}_{var[1]}_{var[2]}".replace(':', '_')
+            outname = re.sub(r'[\\/:*?"<>|]', '_', outname)
             outfile = outdir / outname
             fig.savefig(f"{outfile}.png", format='png', bbox_inches='tight', facecolor='w',
                         transparent=True, dpi=150)

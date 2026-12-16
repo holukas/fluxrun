@@ -84,9 +84,11 @@ The run ID format is `FR-YYYYMMdd-HHMMSS`, ensuring each run has a unique, times
 
 - `Select raw data source folder (ASCII)`: Select source folder with eddy covariance (EC) raw data files.
 - `File name ID`: Define file name ID. The file name must contain datetime info for year, month, day, hours, and
-  minutes (start time of the file). Files with extension `.gz` are decompressed before processing. Example:
-  `SITE_yyyymmddHHMM.csv.gz`
-- `Header format`: Number of header rows in the raw data files.
+  minutes (start time of the file), seconds are optional. Files with extension `.gz` are decompressed before
+  processing. Example: `SITE_yyyymmddHHMM.csv.gz`, with seconds: `SITE_yyyymmdd-HHMMSS.txt`
+- `Header format`: Number of header rows in the raw data files. `6-row header (LI-COR text, tab)` is for LI-COR
+  text output (e.g. LI-7200): tab-separated, five `key: value` lines followed by the `DATAH` column header line.
+  These files are used as logged, without the numeric data check.
 - `Start`: Define start date for processing; files before this date are ignored.
 - `End`: Define end date for processing; files after this date are ignored.
 - `Plots`:
@@ -122,8 +124,8 @@ When using the CLI, `fluxrun` reads all settings from a `fluxrunsettings.yaml` f
 | Key | Type | Description |
 |-----|------|-------------|
 | `INDIR` | path | Folder containing the raw EC data files |
-| `FILENAME_ID` | string | Filename pattern with datetime placeholders: `yyyy`, `mm`, `dd`, `HH`, `MM`. Example: `SITE_yyyymmdd-HHMM.csv.gz` |
-| `HEADER_FORMAT` | string | `3-row header (bico files)` or `4-row header (rECord files)` |
+| `FILENAME_ID` | string | Filename pattern with datetime placeholders: `yyyy`, `mm`, `dd`, `HH`, `MM` and optionally `SS` (seconds, passed to EddyPro as `??`). Example: `SITE_yyyymmdd-HHMM.csv.gz` |
+| `HEADER_FORMAT` | string | `3-row header (bico files)`, `4-row header (rECord files)` or `6-row header (LI-COR text, tab)` |
 | `START_DATE` | datetime | Processing start, format: `YYYY-MM-DD HH:MM` |
 | `END_DATE` | datetime | Processing end, format: `YYYY-MM-DD HH:MM` |
 | `PLOT_RAWDATA_AVAILABILITY` | 0 or 1 | Generate file availability heatmap |
@@ -247,7 +249,7 @@ version:
 
 ```bash
 uv venv --python 3.12
-uv pip install https://github.com/holukas/fluxrun/archive/refs/tags/v2.3.0.tar.gz
+uv pip install https://github.com/holukas/fluxrun/archive/refs/tags/v2.3.1.tar.gz
 ```
 
 `uv venv` creates the `.venv` folder, `uv pip install` adds `fluxrun` and all its dependencies. To switch to another
